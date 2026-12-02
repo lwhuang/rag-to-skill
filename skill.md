@@ -25,7 +25,7 @@ description: |
 > 本 skill 是**流程工具**，不是領域知識。
 > 目標：把任何 JSONL 格式的 RAG 源文件，轉換為結構完整、可驗證、可分享的 ai Code Skill。
 > **來源網址整合規範**：若來源 JSONL 包含貼文或網頁原始網址（例如 `url`、`post_id` 或 `text` 中含有 `（來源網址: ...）`），在建立 references 與標注 RAG 錨點時，**必須**將該網址以超連結格式整合至錨點中，且在產出 Skill 的 `skill.md` 的「來源標註與回覆鐵律」中，亦須強制規範 AI 在回答時應附上該原始網址連結。
-> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（如 `~/.agents/skills/<skill-name>` 或 `C:\Users\User\.agents\skills\<skill-name>`）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
+> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（如 `~/.agents/skills/00.ebook/.agents/skills/<skill-name>` 或 Windows 下的 `%USERPROFILE%\.agents\skills\00.ebook\.agents\skills\<skill-name>`）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
 >   1. **線上/頻繁更新來源（如 Threads 貼文、YouTube 影片、部落格網頁等，JSONL 或既有 references 包含線上 URL 連結者）**：**必須自動判定為增量更新情境（情境 B）**。嚴禁執行初始化或覆寫，應自動採用增量追加（Append）方式更新，以保留已有檔案的排版、標題及手動調整內容。
 >   2. **靜態書籍來源（如 PDF、EPUB 等無線上 URL 連結者）**：由於使用者可能想要調整格式或整本重新生成，**必須主動向使用者詢問**要採用「1. 重新生成（情境 A，會覆寫既有檔案）」還是「2. 增量更新（情境 B）」，依使用者的選擇執行，禁止自行決定直接覆寫。
 > **電子書技能停用自動叫用與 YAML 格式規範**：所有以 `ebook-` 開頭的電子書技能，建立時**必須**於 YAML Frontmatter 設定 `disable-model-invocation: true` 屬性，且 `description` 欄位**必須強制使用多行區塊標記 `description: |`**，開頭第一行標示「`【本技能已停用模型自動叫用，僅在使用者明確指示或手動指定時載入】`」，後續各行（何時觸發、適用對象、典型提問）**一律縮排 2 個空格**。嚴禁將文字直接緊接在 `description:` 同一行或在換行時省略縮排，否則會導致 Antigravity 的 YAML 解析器報出 `could not find expected ':'` 語法錯誤。
@@ -43,7 +43,7 @@ description: |
 本 skill 需要：
 
 1. **JSONL 來源文件**：任何 JSON Lines 格式，每行一個 JSON 物件
-2. **目標輸出目錄**：新 skill 的放置路徑（預設建議為 `$HOME/.agents/skills/` 或 Windows 下的 `%USERPROFILE%\.agents\skills\`）
+2. **目標輸出目錄**：新 skill 的放置路徑（預設為 `~/.agents/skills/00.ebook/.agents/skills/` 或 Windows 下的 `%USERPROFILE%\.agents\skills\00.ebook\.agents\skills\`）
 3. **基本 CLI 環境**：`python3`、`bash`、`git`（可選）
 
 若無現成 JSONL，先用以下工具轉換，再回來：
