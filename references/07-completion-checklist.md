@@ -46,6 +46,10 @@
 
 執行以下步驟，每項確認後打勾：
 
+### 交付報告
+- [ ] 產出位置為專案 skill：`<專案根目錄>/.agents/skills/<skill-name>/`
+- [ ] 最終報告已列出輸出位置的**絕對路徑**、檔案清單與驗證結果
+
 ### 自動驗證
 ```bash
 # 基本驗證（validate.py v1.2，從 06-validation-scripts.md 提取）

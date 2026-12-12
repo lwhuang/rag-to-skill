@@ -63,7 +63,9 @@ print('...(only first 10 shown)')
 SKILL_NAME="ebook-<skill-name>" # 必須以 ebook- 開頭，例如 ebook-acim-text
 BOOK_TITLE="<書名>"
 BOOK_AUTHOR="<作者>"
-SKILL_DIR="${USERPROFILE:-$HOME}/.agents/skills/00.ebook/.agents/skills/$SKILL_NAME"
+# 專案 skill：輸出到專案目錄的 .agents/skills（專案根＝git 根，非 git 則為目前目錄）
+PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+SKILL_DIR="$PROJECT_ROOT/.agents/skills/$SKILL_NAME"
 mkdir -p "$SKILL_DIR/references"
 
 # 建立空的 ref 檔（依你的分組決定）

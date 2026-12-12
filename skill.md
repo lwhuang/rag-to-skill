@@ -24,10 +24,11 @@ description: |
 > 本 skill 是**流程工具**，不是領域知識。
 > 目標：把任何 JSONL 格式的 RAG 源文件，轉換為結構完整、可驗證、可分享的 ai Code Skill。
 > **來源網址整合規範**：若來源 JSONL 包含貼文或網頁原始網址（例如 `url`、`post_id` 或 `text` 中含有 `（來源網址: ...）`），在建立 references 與標注 RAG 錨點時，**必須**將該網址以超連結格式整合至錨點中，且在產出 Skill 的 `skill.md` 的「來源標註與回覆鐵律」中，亦須強制規範 AI 在回答時應附上該原始網址連結。
-> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（如 `~/.agents/skills/00.ebook/.agents/skills/<skill-name>` 或 Windows 下的 `%USERPROFILE%\.agents\skills\00.ebook\.agents\skills\<skill-name>`）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
+> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（預設為專案目錄下的 `<專案根目錄>/.agents/skills/<skill-name>`，使用者另行指定路徑時以其為準）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
 >   1. **線上/頻繁更新來源（如 Threads 貼文、YouTube 影片、部落格網頁等，JSONL 或既有 references 包含線上 URL 連結者）**：**必須自動判定為增量更新情境（情境 B）**。嚴禁執行初始化或覆寫，應自動採用增量追加（Append）方式更新，以保留已有檔案的排版、標題及手動調整內容。
 >   2. **靜態書籍來源（如 PDF、EPUB 等無線上 URL 連結者）**：由於使用者可能想要調整格式或整本重新生成，**必須主動向使用者詢問**要採用「1. 重新生成（情境 A，會覆寫既有檔案）」還是「2. 增量更新（情境 B）」，依使用者的選擇執行，禁止自行決定直接覆寫。
 > **電子書技能自動叫用與 YAML 格式規範**：所有以 `ebook-` 開頭的電子書技能，建立時**必須**於 YAML Frontmatter 明確寫出 `disable-model-invocation: false` 屬性（**預設開放模型自動叫用**；僅在使用者明確要求停用時才改為 `true`，且不得再於 `description` 加上「已停用」之類的說明），`description` 欄位**必須強制使用多行區塊標記 `description: |`**，其下各行（何時觸發、適用對象、典型提問）**一律縮排 2 個空格**。嚴禁將文字直接緊接在 `description:` 同一行或在換行時省略縮排，否則會導致 Antigravity 的 YAML 解析器報出 `could not find expected ':'` 語法錯誤。
+> **輸出位置與交付報告規範（專案 skill）**：產出的 skill **一律作為專案 skill**，輸出在**專案目錄**的 `.agents/skills/<skill-name>/`（不是使用者家目錄的全域位置）。各 agent（如 Claude Code 的 `.claude/skills`、Antigravity 等）各自的設定目錄，由使用者另以 symbolic link 指向 `.agents/skills`，**本流程不替任何 agent 建立或修改連結**。全部完成後，**最終報告必須明確列出**：①輸出位置的**絕對路徑**（`<專案根目錄>/.agents/skills/<skill-name>/`）；②產出的檔案清單（`skill.md` 與各 `references/` 檔）；③驗證結果。若偵測到專案內尚無 `.claude/skills` 等指向 `.agents/skills` 的連結，僅在報告中提醒使用者，不自行建立。
 > **暫存檔清理規範（做完必清）**：每完成一本書的轉換、驗證並交付至目標目錄後，**必須自動執行暫存檔清理**，嚴禁將暫存檔案殘留在工作目錄或 Skill 目錄中。清理標的包含：
 >   - Python 編譯快取：`__pycache__/`、`*.pyc`
 >   - 建置與分析輔助指令碼：`build_*.py`、`scan_*.py`
@@ -42,7 +43,7 @@ description: |
 本 skill 需要：
 
 1. **JSONL 來源文件**：任何 JSON Lines 格式，每行一個 JSON 物件
-2. **目標輸出目錄**：新 skill 的放置路徑（預設為 `~/.agents/skills/00.ebook/.agents/skills/` 或 Windows 下的 `%USERPROFILE%\.agents\skills\00.ebook\.agents\skills\`）
+2. **目標輸出目錄**：新 skill 的放置路徑（預設為**專案 skill**：`<專案根目錄>/.agents/skills/<skill-name>/`，專案根目錄＝目前所在的 git 專案根，非 git 則為目前工作目錄；使用者明確指定其他路徑時以其為準）
 3. **基本 CLI 環境**：`python3`、`bash`、`git`（可選）
 
 若無現成 JSONL，先用以下工具轉換，再回來：
@@ -82,7 +83,7 @@ OCR 額外需要：`export ANTHROPIC_API_KEY=sk-ant-...`；先執行 `--dry-run`
 | 4. BUILD    | JSONL + ref 空檔 | 每個 ref 檔填滿 RAG 原文（忠實，不縮寫）              | 所有 entity 都有完整內容          |
 | 5. ANCHOR   | 填完的 ref 檔      | 每個斷言都有 `> 來源:...` 標注                   | 錨點密度 ≥15/1000 行           |
 | 6. AUDIT    | 完整 skill       | 驗證報告、無 AI 編造確認                         | validate.py 全綠            |
-| 7. SHIP     | 驗證通過的 skill    | 安裝到目錄、工作目錄清理報告             | skill 可被觸發使用，且所有暫存檔（.jsonl, build_*.py, scan_*.py）已清空 |
+| 7. SHIP     | 驗證通過的 skill    | 輸出到專案 `.agents/skills/`、交付報告（含輸出完整路徑）、工作目錄清理報告             | skill 可被觸發使用，且所有暫存檔（.jsonl, build_*.py, scan_*.py）已清空 |
 
 ---
 
