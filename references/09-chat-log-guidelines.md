@@ -77,14 +77,13 @@
 
 當使用本工具產生對話類型的 Skill 時，其根目錄的 `skill.md` 必須包含以下設定：
 
-### 4.1 停用模型自動叫用
-在 Frontmatter 中加入設定，避免日常對話隨機觸發大量載入：
+### 4.1 模型自動叫用設定（預設開放）
+在 Frontmatter 中設定 `disable-model-invocation: false`（預設開放自動叫用）。若使用者明確要求避免日常對話隨機觸發，才改為 `true`：
 ```yaml
 ---
 name: ebook-<name>-chat
-disable-model-invocation: true
+disable-model-invocation: false
 description: |
-  【本技能已停用模型自動叫用，僅在使用者明確指示或手動指定時載入】
   收錄 <主角名稱> 的歷年對話紀錄與溝通細節...
 ---
 ```

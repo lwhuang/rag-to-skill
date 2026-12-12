@@ -83,15 +83,16 @@ def check_frontmatter(skill_md_text):
                     issues.append(f"SEVERE: frontmatter 第 {idx+1} 行多行區塊內容未縮排")
             elif not re.match(r'^[a-zA-Z0-9_-]+:', line) and not line.startswith(' '):
                 issues.append(f"SEVERE: frontmatter 第 {idx+1} 行格式異常，預期為 key: value 或需適當縮排")
-    # 針對 ebook- 開頭技能檢查停用自動叫用屬性與提示前綴
+    # 針對 ebook- 開頭技能檢查 disable-model-invocation 屬性（預設 false）
     name_m = re.search(r'name:\s*(ebook-[^\s\n]+)', fm)
     if name_m:
-        if "disable-model-invocation: true" not in fm:
-            issues.append("SEVERE: frontmatter 缺少 'disable-model-invocation: true' 屬性（以 ebook- 開頭的電子書技能必須設定）")
-        notice_new = "【本技能已停用模型自動叫用，僅在使用者明確指示或手動指定時載入】"
-        notice_old = "【本技能已停用模型自動調用，僅在使用者明確指示或手動指定時載入】"
-        if notice_new not in fm and notice_old not in fm:
-            issues.append(f"SEVERE: frontmatter description 缺少「{notice_new}」提示前綴")
+        flag_m = re.search(r'^disable-model-invocation:\s*(true|false)\s*$', fm, re.M)
+        if not flag_m:
+            issues.append("SEVERE: frontmatter 缺少 'disable-model-invocation: false' 屬性（以 ebook- 開頭的電子書技能必須明確設定，預設為 false）")
+        elif flag_m.group(1) == "true":
+            issues.append("MEDIUM: disable-model-invocation 為 true，預設應為 false（若使用者明確要求停用自動叫用可忽略）")
+        if "已停用模型自動" in fm:
+            issues.append("MEDIUM: description 含過時的「已停用模型自動叫用」說明，請移除")
     # 檢查 description 有沒有觸發條件
     if "何時觸發" not in fm and "trigger" not in fm.lower():
         issues.append("MEDIUM: frontmatter description 建議包含「何時觸發」說明")
