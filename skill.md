@@ -24,11 +24,11 @@ description: |
 > 本 skill 是**流程工具**，不是領域知識。
 > 目標：把任何 JSONL 格式的 RAG 源文件，轉換為結構完整、可驗證、可分享的 ai Code Skill。
 > **來源網址整合規範**：若來源 JSONL 包含貼文或網頁原始網址（例如 `url`、`post_id` 或 `text` 中含有 `（來源網址: ...）`），在建立 references 與標注 RAG 錨點時，**必須**將該網址以超連結格式整合至錨點中，且在產出 Skill 的 `skill.md` 的「來源標註與回覆鐵律」中，亦須強制規範 AI 在回答時應附上該原始網址連結。
-> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（預設為專案目錄下的 `<專案根目錄>/.agents/skills/<skill-name>`，使用者另行指定路徑時以其為準）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
+> **自動增量檢測規範**：在對任何 Skill 進行開發前，**必須**先檢查目標輸出目錄（即階段 0 選定的 `<SKILLS_ROOT>/<skill-name>`）是否已存在 `skill.md` 與 `references/` 目錄。若已存在，請依來源類型進行判定：
 >   1. **線上/頻繁更新來源（如 Threads 貼文、YouTube 影片、部落格網頁等，JSONL 或既有 references 包含線上 URL 連結者）**：**必須自動判定為增量更新情境（情境 B）**。嚴禁執行初始化或覆寫，應自動採用增量追加（Append）方式更新，以保留已有檔案的排版、標題及手動調整內容。
 >   2. **靜態書籍來源（如 PDF、EPUB 等無線上 URL 連結者）**：由於使用者可能想要調整格式或整本重新生成，**必須主動向使用者詢問**要採用「1. 重新生成（情境 A，會覆寫既有檔案）」還是「2. 增量更新（情境 B）」，依使用者的選擇執行，禁止自行決定直接覆寫。
 > **電子書技能自動叫用與 YAML 格式規範**：所有以 `ebook-` 開頭的電子書技能，建立時**必須**於 YAML Frontmatter 明確寫出 `disable-model-invocation: false` 屬性（**預設開放模型自動叫用**；僅在使用者明確要求停用時才改為 `true`，且不得再於 `description` 加上「已停用」之類的說明），`description` 欄位**必須強制使用多行區塊標記 `description: |`**，其下各行（何時觸發、適用對象、典型提問）**一律縮排 2 個空格**。嚴禁將文字直接緊接在 `description:` 同一行或在換行時省略縮排，否則會導致 Antigravity 的 YAML 解析器報出 `could not find expected ':'` 語法錯誤。
-> **輸出位置與交付報告規範（專案 skill）**：產出的 skill **一律作為專案 skill**，輸出在**專案目錄**的 `.agents/skills/<skill-name>/`（不是使用者家目錄的全域位置）。各 agent（如 Claude Code 的 `.claude/skills`、Antigravity 等）各自的設定目錄，由使用者另以 symbolic link 指向 `.agents/skills`，**本流程不替任何 agent 建立或修改連結**。全部完成後，**最終報告必須明確列出**：①輸出位置的**絕對路徑**（`<專案根目錄>/.agents/skills/<skill-name>/`）；②產出的檔案清單（`skill.md` 與各 `references/` 檔）；③驗證結果。若偵測到專案內尚無 `.claude/skills` 等指向 `.agents/skills` 的連結，僅在報告中提醒使用者，不自行建立。
+> **輸出位置與交付報告規範**：輸出位置**由階段 0 的選單決定**（不得自行假設全域或專案）。各 agent 其他設定目錄是否要以 symbolic link 指向選定的目錄，由使用者自行處理，**本流程不替任何 agent 建立或修改連結**。全部完成後，**最終報告必須明確列出**：①輸出位置的**絕對路徑**（`<SKILLS_ROOT>/<skill-name>/`，若 `SKILLS_ROOT` 或其上層是連結，同時列出連結路徑與實際目標）；②產出的檔案清單（`skill.md` 與各 `references/` 檔）；③驗證結果；④選定的範圍與目標（例如「專案／.agents」）。若選定目錄之外的 agent 目錄（如專案內的 `.claude/skills`）沒有指向它的連結，僅在報告中提醒，不自行建立。
 > **暫存檔清理規範（做完必清）**：每完成一本書的轉換、驗證並交付至目標目錄後，**必須自動執行暫存檔清理**，嚴禁將暫存檔案殘留在工作目錄或 Skill 目錄中。清理標的包含：
 >   - Python 編譯快取：`__pycache__/`、`*.pyc`
 >   - 建置與分析輔助指令碼：`build_*.py`、`scan_*.py`
@@ -43,7 +43,7 @@ description: |
 本 skill 需要：
 
 1. **JSONL 來源文件**：任何 JSON Lines 格式，每行一個 JSON 物件
-2. **目標輸出目錄**：新 skill 的放置路徑（預設為**專案 skill**：`<專案根目錄>/.agents/skills/<skill-name>/`，專案根目錄＝目前所在的 git 專案根，非 git 則為目前工作目錄；使用者明確指定其他路徑時以其為準）
+2. **目標輸出目錄**：新 skill 的放置路徑，**一開始必須先問使用者**（見「階段 0」：範圍＝專案／全域，目標＝`.agents`／`.claude`／antigravity／其他）；建議預設為專案範圍的 `.agents/skills/`
 3. **基本 CLI 環境**：`python3`、`bash`、`git`（可選）
 
 若無現成 JSONL，先用以下工具轉換，再回來：
@@ -58,6 +58,38 @@ description: |
 腳本位置：`~/.agents/skills/rag-to-skill/`（或同 repo 根目錄）。
 依賴：`pip install markitdown`（any）、`pip install pymupdf`（pdf/ocr）、`pip install anthropic`（ocr）、`pip install ebooklib beautifulsoup4`（epub）。
 OCR 額外需要：`export ANTHROPIC_API_KEY=sk-ant-...`；先執行 `--dry-run` 估算費用。
+
+---
+
+## 階段 0：一開始先問輸出目錄（強制，任何動作之前）
+
+在掃描 JSONL、建立任何檔案**之前**，第一個動作就是用 `AskUserQuestion` **一次問兩題**（非 Claude Code 的 agent 改用文字編號選單）。使用者已在指令中明確指定範圍、目標或完整路徑時，直接採用，不重問。
+
+**題 1：輸出範圍**
+1. 專案（建議）：只在目前專案可用；問題說明中先列出偵測到的專案根（git 根，非 git 則為目前工作目錄）
+2. 全域：所有專案都能用；說明中註明「會影響所有專案」
+
+**題 2：輸出到哪個 agent 的目錄**
+1. `.agents`（建議）：通用位置，各 agent 的設定再以 symbolic link 連過來
+2. `.claude`：Claude Code
+3. antigravity：Antigravity
+4. 其他：由使用者自填完整的 skills 根目錄路徑
+
+**路徑對照**（組合出 `SKILLS_ROOT`，skill 實際放在 `SKILLS_ROOT/<skill-name>/`）：
+
+| 目標 | 專案範圍 | 全域範圍 |
+| --- | --- | --- |
+| `.agents` | `<專案根>/.agents/skills` | `~/.agents/skills` |
+| `.claude` | `<專案根>/.claude/skills` | `~/.claude/skills` |
+| antigravity | `<專案根>/.agent/skills`（注意是單數 `.agent`） | `~/.gemini/config/skills`（依本機觀察；若使用者另有設定以其為準） |
+| 其他 | 使用者自填 | 使用者自填 |
+
+> 驗證狀態：`.agents`、`.claude`（專案與全域）與 antigravity 全域路徑，已在本機實際看過；antigravity **專案**路徑 `.agent/skills` 是依該專案內 `.agent/workflows` 的慣例推定，本機尚未見過實例，不確定時請使用者確認。
+
+**規則**
+- 選定結果記為 `SKILLS_ROOT`，後續所有階段（含增量檢測、骨架腳本、驗證、交付報告）一律以它為準。
+- 目錄不存在就建立；若 `SKILLS_ROOT` 本身或上層是 symbolic link／junction，內容寫進連結目標，報告同時列出兩個路徑。
+- 全域範圍或「其他」指向家目錄以外時，先向使用者複述最終絕對路徑並取得確認再動手。
 
 ---
 
