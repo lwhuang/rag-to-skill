@@ -63,9 +63,8 @@ print('...(only first 10 shown)')
 SKILL_NAME="ebook-<skill-name>" # 必須以 ebook- 開頭，例如 ebook-acim-text
 BOOK_TITLE="<書名>"
 BOOK_AUTHOR="<作者>"
-# 階段 0 選定的 skills 根目錄（範例為專案 .agents；實際值依選單結果，見 skill.md「階段 0」）
-PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-SKILLS_ROOT="${SKILLS_ROOT:-$PROJECT_ROOT/.agents/skills}"
+# SKILLS_ROOT 必須來自階段 0 的兩層選單（discover_roots.py 候選 → 使用者確認），不得自行推測
+: "${SKILLS_ROOT:?請先完成 skill.md 的階段 0 並設定 SKILLS_ROOT（絕對路徑）}"
 SKILL_DIR="$SKILLS_ROOT/$SKILL_NAME"
 mkdir -p "$SKILL_DIR/references"
 
